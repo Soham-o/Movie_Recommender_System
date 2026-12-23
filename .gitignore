@@ -1,0 +1,4 @@
+*.pkl
+tmdb_5000_*.csv
+__pycache__/
+.ipynb_checkpoints/
