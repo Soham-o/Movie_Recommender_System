@@ -1,14 +1,26 @@
+import os
 import pickle
 import streamlit as st
 import requests
 
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY")
+
+
 def fetch_poster(movie_id):
-    url = "https://api.themoviedb.org/3/movie/{}?api_key=(your_api_key)&language=en-US".format(movie_id)
-    data = requests.get(url)
-    data = data.json()
-    poster_path = data['poster_path']
-    full_path = "https://image.tmdb.org/t/p/w500/" + poster_path
-    return full_path
+    """Return a poster URL, or None if there is no key, no poster or the request fails."""
+    if not TMDB_API_KEY:
+        return None
+    try:
+        response = requests.get(
+            f"https://api.themoviedb.org/3/movie/{movie_id}",
+            params={"api_key": TMDB_API_KEY, "language": "en-US"},
+            timeout=10,
+        )
+        response.raise_for_status()
+        poster_path = response.json().get("poster_path")
+    except requests.RequestException:
+        return None
+    return f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None
 
 def recommend(movie):
     index = movies[movies['title'] == movie].index[0]
@@ -35,22 +47,8 @@ selected_movie = st.selectbox(
 
 if st.button('Show Recommendation'):
     recommended_movie_names,recommended_movie_posters = recommend(selected_movie)
-    col1, col2, col3, col4, col5 = st.columns(5)
-    with col1:
-        st.text(recommended_movie_names[0])
-        st.image(recommended_movie_posters[0])
-    with col2:
-        st.text(recommended_movie_names[1])
-        st.image(recommended_movie_posters[1])
-
-    with col3:
-        st.text(recommended_movie_names[2])
-        st.image(recommended_movie_posters[2])
-    with col4:
-        st.text(recommended_movie_names[3])
-        st.image(recommended_movie_posters[3])
-    with col5:
-        st.text(recommended_movie_names[4])
-        st.image(recommended_movie_posters[4])
-
-
+    for col, name, poster in zip(st.columns(5), recommended_movie_names, recommended_movie_posters):
+        with col:
+            st.text(name)
+            if poster:
+                st.image(poster)
